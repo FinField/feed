@@ -27,7 +27,8 @@ Usage:
 
 ``--dry-run`` reads the existing shards and reports what would be appended,
 per concept and per period, without signing or writing anything (no key, no
-knitweb needed). Needs ``finfacts`` + ``finscrapers``; publishing also needs
+knitweb needed); with finknit installed it applies the same fact gate as
+signing, so its error count matches the publish run. Needs ``finfacts`` + ``finscrapers``; publishing also needs
 ``finknit`` + ``knitweb`` (see tools/README.md).
 """
 from __future__ import annotations
@@ -159,8 +160,14 @@ def run(
     by_period: Counter = Counter()  # (end quarter, kind) -> new facts
     stats: Counter = Counter()
     known = publisher.store.known_cids() if publisher else None
+    check = None
     if publisher:
         from knitweb.fabric.web import Web
+    else:
+        try:  # the dry run applies the gate weave_factset would, so it counts the same errors
+            from finknit.plugin import check_fact as check
+        except ImportError:
+            pass
 
     t0 = time.time()
     for cik, doc in iter_bulk(zip_path):
@@ -174,6 +181,8 @@ def run(
             fs = core_history_facts(entity, doc, fetched)
             new, present, restated = index.split(fs.facts)
             new_entity = bool(new) and ticker not in index.tickers
+            for f in new if check else ():
+                check(f)
             if publisher and new:
                 result = publisher.kw.weave_factset(FactSet(entity=entity, facts=new), Web())
                 records = [

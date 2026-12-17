@@ -191,3 +191,17 @@ def test_publish_refuses_foreign_or_missing_key(world, signer):
     with pytest.raises(SystemExit, match="no publisher key"):
         bp.main([str(zp), str(repo), "--tickers", str(tickers)])
     assert snapshot(repo) == before and not key.exists()
+
+
+# 6 - the dry run applies the signing gate: a fact that would fail check_fact
+# at weave time fails the company in the dry run too
+def test_dry_run_counts_signing_gate_errors(world, tmp_path):
+    pytest.importorskip("finknit")
+    zp, tickers, repo = world
+    no_ref = {"entityName": "Alpha Corp", "facts": {"us-gaap": {"Revenues": {"units": {"USD": [
+        {k: v for k, v in ob.items() if k != "accn"} for ob in sec_shape([2024], 1000)]}}}}}
+    bad = tmp_path / "bad.zip"
+    with zipfile.ZipFile(bad, "w") as z:
+        z.writestr("CIK0000000001.json", json.dumps(no_ref))
+    res = bp.run(bad, repo, bp.load_ticker_map(tickers), "2026-12-17", log=lambda m: None)
+    assert (res["stats"]["errors"], res["stats"]["new"]) == (1, 0)
