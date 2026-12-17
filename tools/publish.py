@@ -24,8 +24,12 @@ import os
 from pathlib import Path
 from typing import Iterable, Optional
 
-from .knit import HAS_KNITWEB, FinFieldKnitweb
-from .model import FactSet
+try:  # inside the archived finfield monolith (finfield/publish.py)
+    from .knit import HAS_KNITWEB, FinFieldKnitweb
+    from .model import FactSet
+except ImportError:  # run from FinField/feed/tools: the modular successors
+    from finfacts.model import FactSet
+    from finknit.plugin import HAS_KNITWEB, FinFieldKnitweb
 
 DEFAULT_KEY = Path(os.environ.get("FINFIELD_KEY", Path.home() / ".finfield/publisher.key"))
 DEFAULT_RELAY = "https://5mart.ml"
@@ -173,7 +177,10 @@ class Publisher:
             data=json.dumps({"mailbox": mailbox, "rid": head["length"], "frame": frame}).encode(),
             headers={"Content-Type": "application/json"},
         )
-        from .sources.sec_edgar import _ssl_context
+        try:
+            from .sources.sec_edgar import _ssl_context
+        except ImportError:
+            from finscrapers.http import ssl_context as _ssl_context
 
         try:
             with urllib.request.urlopen(req, timeout=20, context=_ssl_context()) as resp:
