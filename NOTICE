@@ -1,0 +1,7 @@
+feed
+Copyright 2026 VirtualV Holding B.V. and contributors
+
+Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+The financial facts in feed/ are derived from SEC EDGAR filings (US government
+public domain); each record carries its SEC accession number as source.
